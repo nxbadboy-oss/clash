@@ -1,0 +1,82 @@
+mixed-port: 7890
+allow-lan: true
+mode: rule
+log-level: info
+
+proxies:
+  - name: "US-LosAngeles-CN2GIA"
+    type: vless
+    server: 199.193.127.239
+    port: 443
+    uuid: 49e6f172-2c84-4f03-acc9-dcd0deeb0929
+    network: ws
+    tls: false
+    udp: true
+    ws-opts:
+      path: /ray
+
+proxy-groups:
+  - name: "Proxy"
+    type: select
+    proxies:
+      - "US-LosAngeles-CN2GIA"
+      - DIRECT
+
+  - name: "Auto"
+    type: url-test
+    proxies:
+      - "US-LosAngeles-CN2GIA"
+    url: "https://www.google.com/generate_204"
+    interval: 600
+
+rules:
+  # ===== 常用国外网站（走代理） =====
+  - DOMAIN-SUFFIX,claude.ai,Proxy
+  - DOMAIN-SUFFIX,poe.com,Proxy
+  - DOMAIN-SUFFIX,chatgpt.com,Proxy
+  - DOMAIN-SUFFIX,openai.com,Proxy
+  - DOMAIN-SUFFIX,anthropic.com,Proxy
+  - DOMAIN-SUFFIX,google.com,Proxy
+  - DOMAIN-SUFFIX,gstatic.com,Proxy
+  - DOMAIN-SUFFIX,googleapis.com,Proxy
+  - DOMAIN-SUFFIX,gmail.com,Proxy
+  - DOMAIN-SUFFIX,youtube.com,Proxy
+  - DOMAIN-SUFFIX,ytimg.com,Proxy
+  - DOMAIN-SUFFIX,x.com,Proxy
+  - DOMAIN-SUFFIX,twitter.com,Proxy
+  - DOMAIN-SUFFIX,telegram.org,Proxy
+  - DOMAIN-SUFFIX,github.com,Proxy
+  - DOMAIN-SUFFIX,githubusercontent.com,Proxy
+  - DOMAIN-SUFFIX,reddit.com,Proxy
+  - DOMAIN-SUFFIX,medium.com,Proxy
+  - DOMAIN-SUFFIX,cloudflare.com,Proxy
+
+  # ===== Chrome 和 Claude 全部走代理 =====
+  - PROCESS-NAME,Google Chrome,Proxy
+  - PROCESS-NAME,chrome,Proxy
+  - PROCESS-NAME,claude,Proxy
+
+  # ===== 常见国内直连网站 =====
+  - DOMAIN-SUFFIX,qq.com,DIRECT
+  - DOMAIN-SUFFIX,weixin.qq.com,DIRECT
+  - DOMAIN-SUFFIX,taobao.com,DIRECT
+  - DOMAIN-SUFFIX,tmall.com,DIRECT
+  - DOMAIN-SUFFIX,tmall.hk,DIRECT
+  - DOMAIN-SUFFIX,alipay.com,DIRECT
+  - DOMAIN-SUFFIX,bilibili.com,DIRECT
+  - DOMAIN-SUFFIX,iqiyi.com,DIRECT
+  - DOMAIN-SUFFIX,baidu.com,DIRECT
+  - DOMAIN-SUFFIX,163.com,DIRECT
+  - DOMAIN-SUFFIX,youku.com,DIRECT
+  - DOMAIN-SUFFIX,mi.com,DIRECT
+  - DOMAIN-SUFFIX,xiaomi.com,DIRECT
+  - DOMAIN-SUFFIX,huawei.com,DIRECT
+  - DOMAIN-SUFFIX,douyin.com,DIRECT
+  - DOMAIN-SUFFIX,bytedance.com,DIRECT
+  - DOMAIN-SUFFIX,dingtalk.com,DIRECT
+  - DOMAIN-SUFFIX,csdn.net,DIRECT
+  - DOMAIN-SUFFIX,alibaba.com,DIRECT
+
+  # ===== 兜底规则 =====
+  - GEOIP,CN,DIRECT
+  - MATCH,Proxy
