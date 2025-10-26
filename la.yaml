@@ -1,82 +1,93 @@
-mixed-port: 7890
+# === Apple TV Optimized Clash.Meta Config ===
+mixed-port: 7890            # HTTP+SOCKS 本地端口
 allow-lan: true
-mode: rule
+bind-address: '*'           # 允许局域网设备（Apple TV）访问
+mode: Rule
 log-level: info
+external-controller: 127.0.0.1:9090
 
+# —— DNS：强制走国际 DNS，避免被本地污染（Apple TV 必须启用）——
+dns:
+  enable: true
+  listen: 0.0.0.0:53        # 建议占用 53 端口，便于局域网设备直接用
+  enhanced-mode: fake-ip
+  default-nameserver:
+    - 1.1.1.1
+    - 8.8.8.8
+  nameserver:
+    - 1.1.1.1
+    - 8.8.8.8
+    - 9.9.9.9
+  fallback:
+    - https://1.1.1.1/dns-query
+    - https://8.8.8.8/dns-query
+  fake-ip-filter:
+    - '*.lan'
+    - '*.local'
+    - '*.localdomain'
+    - 'localhost'
+    - 'ntp.*'
+    - 'time.*'
+    - '*.apple.com'
+    - '*.icloud.com'
+
+# —— 你的节点（VLESS + WS，无 TLS）——
 proxies:
   - name: "US-LosAngeles-CN2GIA"
     type: vless
     server: 199.193.127.239
     port: 443
     uuid: 49e6f172-2c84-4f03-acc9-dcd0deeb0929
-    network: ws
-    tls: false
     udp: true
+    network: ws
+    tls: false              # 你的链接 security=none，如改成 TLS，这里改为 true
     ws-opts:
       path: /ray
+      # 若服务端要求 Host 头，取消注释并按需填写
+      # headers:
+      #   Host: calm-story-1.localdomain
 
+# —— 代理组：可手动切换/兜底 ——
 proxy-groups:
-  - name: "Proxy"
+  - name: PROXY
     type: select
     proxies:
-      - "US-LosAngeles-CN2GIA"
+      - US-LosAngeles-CN2GIA
       - DIRECT
 
-  - name: "Auto"
-    type: url-test
-    proxies:
-      - "US-LosAngeles-CN2GIA"
-    url: "https://www.google.com/generate_204"
-    interval: 600
-
+# —— 规则：流媒体与 OpenAI 强制走代理，其它大陆直连，其余走代理 ——
 rules:
-  # ===== 常用国外网站（走代理） =====
-  - DOMAIN-SUFFIX,claude.ai,Proxy
-  - DOMAIN-SUFFIX,poe.com,Proxy
-  - DOMAIN-SUFFIX,chatgpt.com,Proxy
-  - DOMAIN-SUFFIX,openai.com,Proxy
-  - DOMAIN-SUFFIX,anthropic.com,Proxy
-  - DOMAIN-SUFFIX,google.com,Proxy
-  - DOMAIN-SUFFIX,gstatic.com,Proxy
-  - DOMAIN-SUFFIX,googleapis.com,Proxy
-  - DOMAIN-SUFFIX,gmail.com,Proxy
-  - DOMAIN-SUFFIX,youtube.com,Proxy
-  - DOMAIN-SUFFIX,ytimg.com,Proxy
-  - DOMAIN-SUFFIX,x.com,Proxy
-  - DOMAIN-SUFFIX,twitter.com,Proxy
-  - DOMAIN-SUFFIX,telegram.org,Proxy
-  - DOMAIN-SUFFIX,github.com,Proxy
-  - DOMAIN-SUFFIX,githubusercontent.com,Proxy
-  - DOMAIN-SUFFIX,reddit.com,Proxy
-  - DOMAIN-SUFFIX,medium.com,Proxy
-  - DOMAIN-SUFFIX,cloudflare.com,Proxy
+  # OpenAI
+  - DOMAIN-SUFFIX,openai.com,PROXY
+  - DOMAIN-SUFFIX,chatgpt.com,PROXY
+  - DOMAIN-SUFFIX,auth0.com,PROXY
 
-  # ===== Chrome 和 Claude 全部走代理 =====
-  - PROCESS-NAME,Google Chrome,Proxy
-  - PROCESS-NAME,chrome,Proxy
-  - PROCESS-NAME,claude,Proxy
+  # YouTube / Google
+  - DOMAIN-SUFFIX,youtube.com,PROXY
+  - DOMAIN-SUFFIX,ytimg.com,PROXY
+  - DOMAIN-SUFFIX,googlevideo.com,PROXY
+  - DOMAIN-KEYWORD,youtube,PROXY
 
-  # ===== 常见国内直连网站 =====
-  - DOMAIN-SUFFIX,qq.com,DIRECT
-  - DOMAIN-SUFFIX,weixin.qq.com,DIRECT
-  - DOMAIN-SUFFIX,taobao.com,DIRECT
-  - DOMAIN-SUFFIX,tmall.com,DIRECT
-  - DOMAIN-SUFFIX,tmall.hk,DIRECT
-  - DOMAIN-SUFFIX,alipay.com,DIRECT
-  - DOMAIN-SUFFIX,bilibili.com,DIRECT
-  - DOMAIN-SUFFIX,iqiyi.com,DIRECT
-  - DOMAIN-SUFFIX,baidu.com,DIRECT
-  - DOMAIN-SUFFIX,163.com,DIRECT
-  - DOMAIN-SUFFIX,youku.com,DIRECT
-  - DOMAIN-SUFFIX,mi.com,DIRECT
-  - DOMAIN-SUFFIX,xiaomi.com,DIRECT
-  - DOMAIN-SUFFIX,huawei.com,DIRECT
-  - DOMAIN-SUFFIX,douyin.com,DIRECT
-  - DOMAIN-SUFFIX,bytedance.com,DIRECT
-  - DOMAIN-SUFFIX,dingtalk.com,DIRECT
-  - DOMAIN-SUFFIX,csdn.net,DIRECT
-  - DOMAIN-SUFFIX,alibaba.com,DIRECT
+  # Netflix（尽量覆盖）
+  - DOMAIN-SUFFIX,netflix.com,PROXY
+  - DOMAIN-SUFFIX,netflix.net,PROXY
+  - DOMAIN-SUFFIX,nflxvideo.net,PROXY
+  - DOMAIN-SUFFIX,nflxso.net,PROXY
+  - DOMAIN-SUFFIX,nflxext.com,PROXY
+  - DOMAIN-KEYWORD,netflix,PROXY
 
-  # ===== 兜底规则 =====
+  # Disney+
+  - DOMAIN-SUFFIX,disneyplus.com,PROXY
+  - DOMAIN-SUFFIX,disney-plus.net,PROXY
+  - DOMAIN-KEYWORD,disney,PROXY
+
+  # 常见流媒体补充（可按需增删）
+  - DOMAIN-SUFFIX,hbomax.com,PROXY
+  - DOMAIN-SUFFIX,hulu.com,PROXY
+  - DOMAIN-SUFFIX,primevideo.com,PROXY
+
+  # 大陆直连
   - GEOIP,CN,DIRECT
-  - MATCH,Proxy
+
+  # 兜底
+  - MATCH,PROXY
